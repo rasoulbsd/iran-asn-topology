@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iran ASN Topology & Network Tree</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e17;
+  --bg2: #111827;
+  --bg3: #1a2332;
+  --text: #e2e8f0;
+  --text-dim: #94a3b8;
+  --text-muted: #64748b;
+  --accent-gold: #f59e0b;
+  --accent-blue: #3b82f6;
+  --accent-cyan: #06b6d4;
+  --accent-green: #10b981;
+  --accent-red: #ef4444;
+  --accent-purple: #8b5cf6;
+  --accent-pink: #ec4899;
+  --accent-orange: #f97316;
+  --border: #1e293b;
+  --border-light: #334155;
+  --glow-gold: rgba(245,158,11,0.15);
+  --glow-blue: rgba(59,130,246,0.12);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+.noise {
+  position: fixed; inset: 0; z-index: 0; opacity: 0.03; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+}
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10,14,23,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 32px;
+}
+.header-inner {
+  max-width: 1600px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+}
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent-gold), var(--accent-orange));
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 16px; color: #000;
+  font-family: 'JetBrains Mono', monospace;
+}
+.logo h1 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 18px; font-weight: 600; letter-spacing: -0.5px;
+}
+.logo h1 span { color: var(--accent-gold); }
+.stats-bar {
+  display: flex; gap: 24px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+}
+.stat { display: flex; align-items: center; gap: 6px; }
+.stat-val { color: var(--accent-cyan); font-weight: 600; }
+.stat-label { color: var(--text-muted); }
+
+.controls {
+  padding: 12px 32px; background: var(--bg2); border-bottom: 1px solid var(--border);
+}
+.controls-inner {
+  max-width: 1600px; margin: 0 auto;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.search-box {
+  flex: 1; min-width: 200px; position: relative;
+}
+.search-box input {
+  width: 100%; padding: 8px 12px 8px 36px;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  outline: none; transition: border-color 0.2s;
+}
+.search-box input:focus { border-color: var(--accent-blue); }
+.search-box::before {
+  content: '⌕'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); font-size: 14px;
+}
+.filter-btn {
+  padding: 6px 14px; border-radius: 6px; font-size: 12px;
+  font-family: 'JetBrains Mono', monospace; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg3); color: var(--text-dim);
+  transition: all 0.2s;
+}
+.filter-btn:hover { border-color: var(--accent-blue); color: var(--text); }
+.filter-btn.active { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+
+.main { max-width: 1600px; margin: 0 auto; padding: 24px 32px; position: relative; z-index: 1; }
+
+/* Tier sections */
+.tier {
+  margin-bottom: 32px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg2);
+  overflow: hidden;
+}
+.tier-header {
+  padding: 16px 20px;
+  display: flex; align-items: center; gap: 12px;
+  cursor: pointer; user-select: none;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.2s;
+}
+.tier-header:hover { background: var(--bg3); }
+.tier-badge {
+  padding: 3px 10px; border-radius: 4px; font-size: 11px;
+  font-family: 'JetBrains Mono', monospace; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.tier-0 .tier-badge { background: rgba(245,158,11,0.15); color: var(--accent-gold); }
+.tier-1 .tier-badge { background: rgba(59,130,246,0.15); color: var(--accent-blue); }
+.tier-2 .tier-badge { background: rgba(6,182,212,0.15); color: var(--accent-cyan); }
+.tier-3 .tier-badge { background: rgba(16,185,129,0.15); color: var(--accent-green); }
+.tier-4 .tier-badge { background: rgba(139,92,246,0.15); color: var(--accent-purple); }
+.tier-5 .tier-badge { background: rgba(236,72,153,0.15); color: var(--accent-pink); }
+.tier-title {
+  font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600; flex: 1;
+}
+.tier-count {
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted);
+}
+.tier-arrow {
+  color: var(--text-muted); transition: transform 0.3s; font-size: 12px;
+}
+.tier.collapsed .tier-arrow { transform: rotate(-90deg); }
+.tier.collapsed .tier-body { display: none; }
+
+.tier-body { padding: 12px; }
+.asn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 10px;
+}
+.asn-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  transition: all 0.2s;
+  cursor: default;
+}
+.asn-card:hover {
+  border-color: var(--border-light);
+  background: var(--bg3);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+.asn-card.spoofable { border-left: 3px solid var(--accent-red); }
+.asn-card.not-spoofable { border-left: 3px solid var(--accent-green); }
+.asn-card.unknown-spoof { border-left: 3px solid var(--text-muted); }
+
+.asn-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.asn-number {
+  font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600;
+  color: var(--accent-cyan);
+}
+.asn-name {
+  font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.3;
+  flex: 1;
+}
+.asn-type-badge {
+  font-size: 10px; padding: 2px 7px; border-radius: 3px;
+  font-family: 'JetBrains Mono', monospace; white-space: nowrap;
+}
+.type-isp { background: rgba(59,130,246,0.12); color: var(--accent-blue); }
+.type-dc { background: rgba(16,185,129,0.12); color: var(--accent-green); }
+.type-mobile { background: rgba(236,72,153,0.12); color: var(--accent-pink); }
+.type-gov { background: rgba(245,158,11,0.12); color: var(--accent-gold); }
+.type-transit { background: rgba(139,92,246,0.12); color: var(--accent-purple); }
+.type-edu { background: rgba(6,182,212,0.12); color: var(--accent-cyan); }
+.type-bank { background: rgba(249,115,22,0.12); color: var(--accent-orange); }
+.type-hosting { background: rgba(16,185,129,0.12); color: var(--accent-green); }
+.type-cdn { background: rgba(139,92,246,0.12); color: var(--accent-purple); }
+
+.asn-meta {
+  display: flex; gap: 12px; flex-wrap: wrap;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted);
+}
+.asn-meta span { display: flex; align-items: center; gap: 4px; }
+.meta-ips { color: var(--accent-gold); }
+.meta-prefixes { color: var(--accent-blue); }
+.spoof-yes { color: var(--accent-red); font-weight: 600; }
+.spoof-no { color: var(--accent-green); }
+.spoof-unknown { color: var(--text-muted); }
+
+.asn-upstream {
+  margin-top: 6px; font-size: 11px; color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+.asn-upstream span { color: var(--accent-purple); }
+
+.connector-line {
+  width: 2px; height: 20px; background: var(--border);
+  margin: 0 auto;
+}
+
+/* Legend */
+.legend {
+  margin-bottom: 24px; padding: 16px 20px;
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+}
+.legend h3 {
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;
+}
+.legend-grid {
+  display: flex; gap: 20px; flex-wrap: wrap; font-size: 12px;
+}
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-color {
+  width: 12px; height: 12px; border-radius: 3px;
+}
+
+.info-banner {
+  margin-bottom: 24px; padding: 16px 20px;
+  background: linear-gradient(135deg, rgba(245,158,11,0.06), rgba(59,130,246,0.06));
+  border: 1px solid rgba(245,158,11,0.2); border-radius: 10px;
+  font-size: 13px; line-height: 1.6; color: var(--text-dim);
+}
+.info-banner strong { color: var(--accent-gold); }
+
+.hidden { display: none !important; }
+
+@media (max-width: 768px) {
+  header, .controls, .main { padding-left: 16px; padding-right: 16px; }
+  .asn-grid { grid-template-columns: 1fr; }
+  .stats-bar { gap: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="noise"></div>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">IR</div>
+      <h1>Iran <span>ASN Topology</span></h1>
+    </div>
+    <div class="stats-bar">
+      <div class="stat"><span class="stat-val" id="total-asns">0</span><span class="stat-label">ASNs</span></div>
+      <div class="stat"><span class="stat-val" id="total-ips">~13.4M</span><span class="stat-label">IPv4</span></div>
+      <div class="stat"><span class="stat-val" id="visible-count">0</span><span class="stat-label">Visible</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="controls-inner">
+    <div class="search-box">
+      <input type="text" id="search" placeholder="Search ASN, name, IP range..." autocomplete="off">
+    </div>
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="isp">ISP</button>
+    <button class="filter-btn" data-filter="dc">Datacenter</button>
+    <button class="filter-btn" data-filter="mobile">Mobile</button>
+    <button class="filter-btn" data-filter="hosting">Hosting</button>
+    <button class="filter-btn" data-filter="cdn">CDN</button>
+    <button class="filter-btn" data-filter="transit">Transit</button>
+    <button class="filter-btn" data-filter="gov">Gov/Edu</button>
+    <button class="filter-btn" data-filter="spoofable">Spoofable</button>
+  </div>
+</div>
+
+<div class="main" id="main"></div>
+
+<script>
+// ─── DATA ───
+const tiers = [
+  {
+    id: 0, name: "TIER 0 — International Gateway & Government Backbone", cssClass: "tier-0",
+    desc: "TIC is the sole international gateway. ALL traffic in/out of Iran transits through TIC.",
+    nodes: [
+      { asn: 49666, name: "TIC — Telecommunication Infrastructure Company", type: "transit", ips: "524K", prefixes: 29, spoof: "unknown", upstream: "International (Frankfurt, Bulgaria, UAE)", note: "Government-owned. Controls ALL international transit. 5-10 Tbps. Single point of control/failure.", ipRanges: ["5.22.0.0/17","5.201.128.0/17","37.156.0.0/16","46.224.0.0/15","78.38.0.0/15","80.191.0.0/16","83.147.192.0/18","85.133.0.0/16","87.248.128.0/17","89.165.0.0/17","91.92.128.0/17","91.184.64.0/18","93.110.0.0/16","94.74.128.0/17","109.162.128.0/17","151.232.0.0/14","185.4.0.0/22","188.0.0.0/12","217.218.0.0/15"] },
+    ]
+  },
+  {
+    id: 1, name: "TIER 1 — National Backbone ISPs (Direct TIC Downstream)", cssClass: "tier-1",
+    desc: "Major ISPs that peer directly with TIC and provide transit to smaller operators.",
+    nodes: [
+      { asn: 58224, name: "Iran Telecommunication Company (TCI/مخابرات)", type: "isp", ips: "2.5M", prefixes: 98, spoof: "yes", upstream: "AS49666 TIC", note: "Largest IP holder. 85 downstreams. State-owned fixed-line monopoly.", ipRanges: ["2.144.0.0/12","2.176.0.0/12","5.56.0.0/13","5.106.0.0/15","5.160.0.0/13","5.198.0.0/15","5.208.0.0/12","37.98.0.0/15","37.114.0.0/15","37.130.0.0/15","37.148.0.0/15","37.202.0.0/15"] },
+      { asn: 12880, name: "Iran Information Technology Company (ITC/ایتک)", type: "isp", ips: "460K", prefixes: 46, spoof: "yes", upstream: "AS49666 TIC", note: "State-affiliated. 19 downstreams. Major datacenter transit.", ipRanges: ["80.191.0.0/17","91.108.128.0/17","94.182.0.0/15","185.55.224.0/22"] },
+      { asn: 48159, name: "TIC (Secondary AS / Internal)", type: "transit", ips: "200K", prefixes: 18, spoof: "unknown", upstream: "AS49666 TIC", note: "TIC's secondary AS for internal routing. 11 downstreams.", ipRanges: ["46.224.0.0/16","78.39.0.0/16"] },
+      { asn: 197207, name: "MCI — Mobile Communication Company of Iran (همراه اول)", type: "mobile", ips: "1.8M", prefixes: 30, spoof: "unknown", upstream: "AS49666 TIC", note: "Largest mobile operator. State-owned (TCI subsidiary).", ipRanges: ["5.114.0.0/15","5.116.0.0/14","5.120.0.0/13","37.32.0.0/12","37.130.0.0/16"] },
+      { asn: 44244, name: "Irancell (ایرانسل / MTN)", type: "mobile", ips: "1.6M", prefixes: 22, spoof: "unknown", upstream: "AS49666 TIC", note: "2nd largest mobile. MTN Group subsidiary. TD-LTE pioneer.", ipRanges: ["5.64.0.0/11","100.64.0.0/10","37.98.0.0/16"] },
+      { asn: 57218, name: "RighTel (رایتل)", type: "mobile", ips: "320K", prefixes: 12, spoof: "unknown", upstream: "AS49666 TIC", note: "3rd mobile operator. IRGC-linked.", ipRanges: ["5.232.0.0/13"] },
+    ]
+  },
+  {
+    id: 2, name: "TIER 2 — Major Private ISPs & Datacenter Operators", cssClass: "tier-2",
+    desc: "Large private ISPs with their own datacenters. These are the primary providers you can buy servers from.",
+    nodes: [
+      { asn: 43754, name: "Asiatech (آسیاتک)", type: "dc", ips: "201K", prefixes: 40, spoof: "yes", upstream: "AS58224 TCI, AS12880 ITC", note: "★ MAJOR DC. Milad Tower DC. cloud.ir platform. VPS/Colo/Dedicated. Sells to resellers.", ipRanges: ["5.144.128.0/17","37.228.128.0/17","91.98.0.0/15","185.105.236.0/22"], buyable: true },
+      { asn: 42337, name: "Respina Networks (رسپینا)", type: "dc", ips: "93K", prefixes: 35, spoof: "yes", upstream: "AS58224 TCI, AS12880 ITC", note: "★ MAJOR DC. 148 peers. Hosting/colo/VPS. Known for allowing spoofing.", ipRanges: ["77.104.64.0/18","185.8.172.0/22","185.88.152.0/22"], buyable: true },
+      { asn: 31549, name: "Shatel (شاتل) — Aria Shatel PJSC", type: "isp", ips: "263K", prefixes: 29, spoof: "yes", upstream: "AS49666 TIC", note: "★ Largest private ISP. ADSL/VDSL leader. Has own DC. Reseller-friendly.", ipRanges: ["2.188.0.0/14","5.200.0.0/16","78.38.0.0/16","91.92.128.0/18","185.37.52.0/22"], buyable: true },
+      { asn: 16322, name: "ParsOnline (پارس آنلاین)", type: "dc", ips: "180K", prefixes: 30, spoof: "yes", upstream: "AS58224 TCI", note: "★ MAJOR DC. First private DC in Iran. 1M+ users. Cloud/VPS/Colo.", ipRanges: ["5.253.24.0/21","31.14.80.0/20","46.36.96.0/20","91.98.96.0/19","185.12.100.0/22"], buyable: true },
+      { asn: 60976, name: "ParsOnline (Secondary AS — Parsan Lin)", type: "dc", ips: "16K", prefixes: 12, spoof: "yes", upstream: "AS16322 ParsOnline", note: "ParsOnline secondary network.", ipRanges: ["185.26.32.0/22"], buyable: true },
+      { asn: 25184, name: "Afranet (افرانت)", type: "dc", ips: "58K", prefixes: 20, spoof: "yes", upstream: "AS49666 TIC", note: "★ MAJOR DC. $12M private cloud DC. 6PB storage. Major e-commerce host.", ipRanges: ["46.41.192.0/18","78.39.192.0/18","185.42.24.0/22"], buyable: true },
+      { asn: 50810, name: "MobinNet (مبین‌نت)", type: "isp", ips: "65K", prefixes: 15, spoof: "unknown", upstream: "AS58224 TCI", note: "TD-LTE/Fixed wireless. Recovered strongly from 2025 outage.", ipRanges: ["5.238.0.0/15","185.3.200.0/22"], buyable: true },
+      { asn: 49100, name: "Pishgaman Toseeh Ertebatat (پیشگامان)", type: "dc", ips: "129K", prefixes: 22, spoof: "yes", upstream: "AS58224 TCI", note: "★ Large hosting provider. VPS/dedicated servers. Reseller services.", ipRanges: ["5.252.216.0/21","37.191.64.0/18","185.88.48.0/22"], buyable: true },
+      { asn: 24631, name: "Fanava / Pasargad Arian (فناوا)", type: "dc", ips: "113K", prefixes: 18, spoof: "yes", upstream: "AS58224 TCI", note: "DC operator. Hosting/cloud services.", ipRanges: ["46.209.0.0/16","185.13.228.0/22"], buyable: true },
+      { asn: 51074, name: "Mabna Telecom (مبنا تلکام)", type: "isp", ips: "80K", prefixes: 16, spoof: "unknown", upstream: "AS12880 ITC", note: "Enterprise ISP and hosting.", ipRanges: ["37.255.0.0/16","185.4.104.0/22"] },
+      { asn: 25124, name: "DATAK (داتک)", type: "isp", ips: "50K", prefixes: 14, spoof: "unknown", upstream: "AS58224 TCI", note: "ISP with DC services. Slow recovery post-2025 outage.", ipRanges: ["91.99.0.0/16","185.2.12.0/22"] },
+    ]
+  },
+  {
+    id: 3, name: "TIER 3 — Mid-Size ISPs, Hosting & Cloud Providers", cssClass: "tier-3",
+    desc: "Regional ISPs, hosting companies, and cloud providers. Many offer VPS/dedicated servers.",
+    nodes: [
+      { asn: 34837, name: "IPM / IRANET (Institute for Research in Fundamental Sciences)", type: "edu", ips: "8K", prefixes: 4, spoof: "no", upstream: "AS49666 TIC", note: "Academic/research network.", ipRanges: ["194.225.0.0/16"] },
+      { asn: 6736, name: "IRANET-IPM (Secondary)", type: "edu", ips: "8K", prefixes: 3, spoof: "no", upstream: "AS49666 TIC", note: "Academic network.", ipRanges: ["194.225.0.0/17"] },
+      { asn: 39200, name: "IPM — Institute for Research in Fundamental Sciences", type: "edu", ips: "4K", prefixes: 2, spoof: "no", upstream: "AS49666 TIC", note: "Research network.", ipRanges: ["194.225.64.0/18"] },
+      { asn: 42440, name: "Rayaneh Danesh Golestan (RDG)", type: "isp", ips: "22K", prefixes: 10, spoof: "unknown", upstream: "AS49666 TIC", note: "Regional ISP. Some hosting.", ipRanges: ["185.24.136.0/22"] },
+      { asn: 200370, name: "FPCC — Farzanegan Pars Communications", type: "isp", ips: "12K", prefixes: 6, spoof: "unknown", upstream: "AS58224 TCI", note: "ISP.", ipRanges: ["185.212.48.0/22"] },
+      { asn: 202251, name: "Padiz Daderesan", type: "hosting", ips: "17K", prefixes: 8, spoof: "unknown", upstream: "AS58224 TCI", note: "Hosting provider.", ipRanges: ["185.153.208.0/22"] },
+      { asn: 48434, name: "Tebyan-e-Noor (تبیان)", type: "hosting", ips: "10K", prefixes: 5, spoof: "unknown", upstream: "AS12880 ITC", note: "Government-affiliated content/hosting.", ipRanges: ["185.6.72.0/22"], buyable: true },
+      { asn: 39074, name: "Sepanta Communication (سپنتا)", type: "isp", ips: "12K", prefixes: 6, spoof: "yes", upstream: "AS58224 TCI", note: "ISP with hosting. Competitor to Shatel/ParsOnline.", ipRanges: ["185.50.36.0/22"], buyable: true },
+      { asn: 39650, name: "Atrin Communication (آترین)", type: "isp", ips: "8K", prefixes: 4, spoof: "unknown", upstream: "AS58224 TCI", note: "ISP.", ipRanges: ["185.44.36.0/22"] },
+      { asn: 44090, name: "Enteghal Dadeh Mahan (ماهان)", type: "isp", ips: "8K", prefixes: 5, spoof: "unknown", upstream: "AS58224 TCI", note: "ISP.", ipRanges: ["185.39.180.0/22"] },
+      { asn: 48359, name: "Hesabgar Pardaz Gharb", type: "isp", ips: "6K", prefixes: 4, spoof: "unknown", upstream: "AS12880 ITC", note: "Regional ISP.", ipRanges: ["185.18.212.0/22"] },
+      { asn: 206388, name: "Azin Kia (آذین کیا)", type: "isp", ips: "8K", prefixes: 4, spoof: "unknown", upstream: "AS16322 ParsOnline", note: "Regional ISP.", ipRanges: ["185.180.220.0/22"] },
+      { asn: 203684, name: "Imen Sanat Novin Alighapoo", type: "hosting", ips: "4K", prefixes: 3, spoof: "unknown", upstream: "AS16322 ParsOnline", note: "Hosting company.", ipRanges: ["185.167.100.0/22"] },
+      { asn: 39364, name: "Hormoz IT & Network Waves", type: "isp", ips: "4K", prefixes: 3, spoof: "unknown", upstream: "AS58224 TCI", note: "Regional ISP (Hormozgan).", ipRanges: ["185.16.232.0/22"] },
+      { asn: 44889, name: "Farhang Azma Communications (آزما)", type: "isp", ips: "10K", prefixes: 5, spoof: "unknown", upstream: "AS58224 TCI", note: "ISP.", ipRanges: ["185.30.4.0/22"] },
+      { asn: 205647, name: "Pardis Fanvari Partak", type: "hosting", ips: "4K", prefixes: 2, spoof: "unknown", upstream: "AS49666 TIC", note: "Hosting/cloud.", ipRanges: ["185.143.232.0/22"], buyable: true },
+      { asn: 47188, name: "Press TV", type: "gov", ips: "2K", prefixes: 1, spoof: "no", upstream: "AS49666 TIC", note: "State media.", ipRanges: ["185.14.28.0/22"] },
+      { asn: 56402, name: "Dadeh Gostar Asr Novin (DGAN)", type: "hosting", ips: "8K", prefixes: 5, spoof: "unknown", upstream: "AS58224 TCI", note: "Hosting provider.", ipRanges: ["185.49.84.0/22"], buyable: true },
+      { asn: 57497, name: "Faraso Samaneh Pasargad", type: "hosting", ips: "6K", prefixes: 3, spoof: "unknown", upstream: "AS58224 TCI", note: "Hosting/cloud provider.", ipRanges: ["185.81.96.0/22"], buyable: true },
+      { asn: 60631, name: "Pars Parva System", type: "hosting", ips: "4K", prefixes: 2, spoof: "unknown", upstream: "AS58224 TCI", note: "Hosting.", ipRanges: ["185.105.100.0/22"] },
+      { asn: 1756, name: "Shiraz Hamyar Co. (همیار)", type: "isp", ips: "30K", prefixes: 8, spoof: "unknown", upstream: "AS58224 TCI", note: "Regional ISP (Shiraz). Slow recovery post-2025.", ipRanges: ["185.2.32.0/22"] },
+    ]
+  },
+  {
+    id: 4, name: "TIER 4 — CDN, Cloud & Specialized Providers", cssClass: "tier-4",
+    desc: "CDN providers, specialized cloud, and niche hosting companies.",
+    nodes: [
+      { asn: 202468, name: "ArvanCloud (ابرآروان)", type: "cdn", ips: "12K", prefixes: 6, spoof: "no", upstream: "AS49666 TIC, Multiple Intl", note: "★ Major CDN/cloud. 15 PoPs in Iran + 15 abroad. DDoS protection. Internet monitoring.", ipRanges: ["185.143.232.0/22","185.238.72.0/22"], buyable: true },
+      { asn: 197946, name: "CloudGuard Network", type: "cdn", ips: "4K", prefixes: 3, spoof: "unknown", upstream: "AS58224 TCI", note: "CDN/DDoS protection.", ipRanges: ["185.136.170.0/22"] },
+      { asn: 57457, name: "Asan Pardakht (آسان پرداخت)", type: "bank", ips: "4K", prefixes: 2, spoof: "no", upstream: "AS58224 TCI", note: "Payment/fintech infra.", ipRanges: ["185.55.224.0/22"] },
+      { asn: 214145, name: "Seyed Pouria Mousavizadeh Tehrani", type: "hosting", ips: "256", prefixes: 1, spoof: "unknown", upstream: "Multiple", note: "41 peers. Small hosting operator with high peering count.", ipRanges: ["185.235.136.0/24"] },
+      { asn: 20965, name: "GÉANT (DANTE)", type: "transit", ips: "8K", prefixes: 2, spoof: "no", upstream: "International", note: "European research network transit into Iran.", ipRanges: ["62.40.96.0/20"] },
+      { asn: 215710, name: "ArvanCloud (Secondary)", type: "cdn", ips: "2K", prefixes: 2, spoof: "no", upstream: "AS49666 TIC", note: "ArvanCloud secondary.", ipRanges: ["185.238.74.0/23"] },
+      { asn: 57511, name: "Unknown (TIC downstream)", type: "transit", ips: "4K", prefixes: 2, spoof: "unknown", upstream: "AS49666 TIC", note: "TIC downstream.", ipRanges: [] },
+    ]
+  },
+  {
+    id: 5, name: "TIER 5 — Resellers, Small Hosts & Downstream Operators", cssClass: "tier-5",
+    desc: "Small hosting resellers, regional operators, and niche providers. ~700+ additional ASNs exist at this tier.",
+    nodes: [
+      { asn: 212216, name: "Netafraz Iranian (نت افراز)", type: "hosting", ips: "4K", prefixes: 10, spoof: "unknown", upstream: "AS43754 Asiatech", note: "Hosting reseller on Asiatech network.", ipRanges: ["185.208.76.0/22"], buyable: true },
+      { asn: 214171, name: "Foojan Cloud Computing", type: "hosting", ips: "3K", prefixes: 6, spoof: "unknown", upstream: "AS43754 Asiatech", note: "Cloud hosting.", ipRanges: ["185.235.40.0/22"], buyable: true },
+      { asn: 216054, name: "Taymaz Gostaran Naghshe Almas", type: "hosting", ips: "2K", prefixes: 6, spoof: "unknown", upstream: "Multiple", note: "Small hosting.", ipRanges: ["185.252.28.0/22"], buyable: true },
+      { asn: 44436, name: "Toosee Ertebatat Damavand", type: "isp", ips: "4K", prefixes: 4, spoof: "unknown", upstream: "AS58224 TCI", note: "Regional ISP.", ipRanges: ["185.9.152.0/22"] },
+      { asn: 211325, name: "Abramad Technological Infrastructures", type: "hosting", ips: "2K", prefixes: 1, spoof: "unknown", upstream: "AS43754 Asiatech", note: "Hosting on Asiatech.", ipRanges: ["185.231.112.0/22"], buyable: true },
+      { asn: 208560, name: "Sepehr Net Iranian", type: "isp", ips: "2K", prefixes: 1, spoof: "unknown", upstream: "AS58224 TCI", note: "Small ISP.", ipRanges: ["185.199.108.0/22"] },
+      { asn: 200816, name: "Pishgaman Kavir Asia", type: "hosting", ips: "1K", prefixes: 1, spoof: "unknown", upstream: "AS49100 Pishgaman", note: "Hosting reseller.", ipRanges: ["185.162.228.0/22"], buyable: true },
+      { asn: 201259, name: "Pardakht Electronic Pasargad (PEP)", type: "bank", ips: "4K", prefixes: 5, spoof: "no", upstream: "AS58224 TCI", note: "Electronic payment infra.", ipRanges: ["185.118.136.0/22"] },
+      { asn: 212076, name: "Dadeh Rayanesh Abri Pardis", type: "hosting", ips: "1K", prefixes: 1, spoof: "unknown", upstream: "Multiple", note: "Cloud hosting.", ipRanges: ["185.226.96.0/22"], buyable: true },
+      { asn: 202368, name: "Hezardastan Unit Cloud Computing", type: "hosting", ips: "1K", prefixes: 1, spoof: "unknown", upstream: "AS43754 Asiatech", note: "Cloud hosting.", ipRanges: [], buyable: true },
+    ]
+  }
+];
+
+// ─── RENDER ───
+const main = document.getElementById('main');
+
+function getTypeClass(type) {
+  const map = { isp:'type-isp', dc:'type-dc', mobile:'type-mobile', gov:'type-gov',
+    transit:'type-transit', edu:'type-edu', bank:'type-bank', hosting:'type-hosting', cdn:'type-cdn' };
+  return map[type] || 'type-isp';
+}
+function getTypeLabel(type) {
+  const map = { isp:'ISP', dc:'DATACENTER', mobile:'MOBILE', gov:'GOV',
+    transit:'TRANSIT', edu:'ACADEMIC', bank:'FINTECH', hosting:'HOSTING', cdn:'CDN' };
+  return map[type] || type.toUpperCase();
+}
+function getSpoofClass(s) {
+  if (s === 'yes') return 'spoofable';
+  if (s === 'no') return 'not-spoofable';
+  return 'unknown-spoof';
+}
+function getSpoofLabel(s) {
+  if (s === 'yes') return '<span class="spoof-yes">⚠ Spoofable</span>';
+  if (s === 'no') return '<span class="spoof-no">✓ BCP38</span>';
+  return '<span class="spoof-unknown">? Unknown</span>';
+}
+
+function renderAll() {
+  let html = '';
+
+  // Info banner
+  html += `<div class="info-banner">
+    <strong>Iran Network Topology</strong> — All Iranian internet traffic flows through <strong>AS49666 TIC</strong> (government-owned).
+    TIC provides international transit to every ISP. The hierarchy: TIC → State Telcos (TCI/ITC) → Private ISPs → Hosting/Resellers.
+    Cards marked with <span class="spoof-yes">⚠ Spoofable</span> are ASNs where IP spoofing has been observed (no BCP38/uRPF filtering).
+    Cards marked ★ in notes are recommended datacenter/hosting providers where servers can be purchased.
+    <br><em>Data sources: BGPView, PeeringDB, IPinfo, CAIDA Spoofer, RIPE, OONI, Censys. ~843 ASNs total; major ones shown.</em>
+  </div>`;
+
+  // Legend
+  html += `<div class="legend">
+    <h3>Legend</h3>
+    <div class="legend-grid">
+      <div class="legend-item"><div class="legend-color" style="background:var(--accent-red)"></div><span>Spoofable (no BCP38)</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:var(--accent-green)"></div><span>BCP38 enforced</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:var(--text-muted)"></div><span>Unknown status</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:var(--accent-blue)"></div><span>ISP</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:var(--accent-green)"></div><span>Datacenter</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:var(--accent-pink)"></div><span>Mobile</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:var(--accent-purple)"></div><span>CDN/Transit</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:var(--accent-orange)"></div><span>Fintech</span></div>
+    </div>
+  </div>`;
+
+  // Tiers
+  let totalASN = 0;
+  tiers.forEach(tier => {
+    totalASN += tier.nodes.length;
+    html += `<div class="tier tier-${tier.id}" data-tier="${tier.id}">
+      <div class="tier-header" onclick="this.parentElement.classList.toggle('collapsed')">
+        <div class="tier-badge">${tier.name.split('—')[0].trim()}</div>
+        <div class="tier-title">${tier.name.split('—')[1]?.trim() || ''}</div>
+        <div class="tier-count">${tier.nodes.length} ASNs</div>
+        <div class="tier-arrow">▼</div>
+      </div>
+      <div class="tier-body">
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;padding:0 4px;">${tier.desc}</p>
+        <div class="asn-grid">`;
+
+    tier.nodes.forEach(n => {
+      const sc = getSpoofClass(n.spoof);
+      const rangeStr = n.ipRanges && n.ipRanges.length > 0 ? n.ipRanges.slice(0,4).join(', ') + (n.ipRanges.length > 4 ? ` +${n.ipRanges.length-4} more` : '') : '—';
+      html += `<div class="asn-card ${sc}" data-type="${n.type}" data-spoof="${n.spoof}"
+        data-search="${('AS'+n.asn+' '+n.name+' '+n.type+' '+(n.ipRanges||[]).join(' ')+' '+n.note).toLowerCase()}">
+        <div class="asn-top">
+          <span class="asn-number">AS${n.asn}</span>
+          <span class="asn-name">${n.name}</span>
+          <span class="asn-type-badge ${getTypeClass(n.type)}">${getTypeLabel(n.type)}</span>
+        </div>
+        <div class="asn-meta">
+          <span class="meta-ips">⬡ ${n.ips} IPs</span>
+          <span class="meta-prefixes">◈ ${n.prefixes} pfx</span>
+          <span>${getSpoofLabel(n.spoof)}</span>
+          ${n.buyable ? '<span style="color:var(--accent-gold)">★ Buyable</span>' : ''}
+        </div>
+        <div class="asn-upstream">↑ <span>${n.upstream}</span></div>
+        <div style="margin-top:6px;font-size:11px;color:var(--text-muted);line-height:1.4;">${n.note}</div>
+        <div style="margin-top:4px;font-size:10px;color:var(--text-muted);font-family:'JetBrains Mono',monospace;word-break:break-all;">
+          ${rangeStr}
+        </div>
+      </div>`;
+    });
+
+    html += `</div></div></div>`;
+
+    // Connector
+    if (tier.id < tiers.length - 1) {
+      html += `<div class="connector-line"></div>`;
+    }
+  });
+
+  main.innerHTML = html;
+  document.getElementById('total-asns').textContent = totalASN;
+  document.getElementById('visible-count').textContent = totalASN;
+}
+
+// ─── SEARCH & FILTER ───
+const searchInput = document.getElementById('search');
+const filterBtns = document.querySelectorAll('.filter-btn');
+let activeFilter = 'all';
+
+filterBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    filterBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    applyFilters();
+  });
+});
+
+searchInput.addEventListener('input', () => applyFilters());
+
+function applyFilters() {
+  const query = searchInput.value.toLowerCase().trim();
+  const cards = document.querySelectorAll('.asn-card');
+  let visible = 0;
+
+  cards.forEach(card => {
+    const searchText = card.dataset.search;
+    const type = card.dataset.type;
+    const spoof = card.dataset.spoof;
+
+    let show = true;
+    if (query && !searchText.includes(query)) show = false;
+    if (activeFilter !== 'all') {
+      if (activeFilter === 'spoofable') {
+        if (spoof !== 'yes') show = false;
+      } else if (activeFilter === 'dc') {
+        if (type !== 'dc' && type !== 'hosting') show = false;
+      } else if (activeFilter === 'gov') {
+        if (type !== 'gov' && type !== 'edu') show = false;
+      } else {
+        if (type !== activeFilter) show = false;
+      }
+    }
+
+    card.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+
+  document.getElementById('visible-count').textContent = visible;
+}
+
+renderAll();
+</script>
+</body>
+</html>
